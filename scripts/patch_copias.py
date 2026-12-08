@@ -23,14 +23,10 @@ trocar(
     "settings/settings_def_menu_main_lists_4.h",
     '      "Move and resize the on-screen buttons and the game screen. Work in progress.")\n#endif\n',
     '      "Move and resize the on-screen buttons and the game screen. Work in progress.")\n'
-    'S_ACTION_EX(OVERLAY_COPY_RENAME,\n'
-    '      "overlay_copy_rename", SD_FLAG_LAKKA_ADVANCED, NULL, NULL, 0,\n'
-    '      "Rename Overlay Copy",\n'
-    '      "Rename an overlay copy created by the layout editor. Original overlays cannot be renamed.")\n'
-    'S_ACTION_EX(OVERLAY_COPY_DELETE,\n'
-    '      "overlay_copy_delete", SD_FLAG_LAKKA_ADVANCED, NULL, NULL, 0,\n'
-    '      "Delete Overlay Copy",\n'
-    '      "Delete an overlay copy created by the layout editor. Original overlays cannot be deleted.")\n#endif\n',
+    'S_ACTION_EX(OVERLAY_COPY_MANAGE,\n'
+    '      "overlay_copy_manage", SD_FLAG_LAKKA_ADVANCED, NULL, NULL, 0,\n'
+    '      "Manage Overlay Copies",\n'
+    '      "Tap a copy created by the layout editor to rename it. Press and hold to delete it. Original overlays are never changed.")\n#endif\n',
 )
 
 # 2) linhas na lista do overlay
@@ -38,14 +34,12 @@ trocar(
     "menu/menu_displaylist.c",
     "               {MENU_ENUM_LABEL_OVERLAY_EDITOR,                            PARSE_ACTION,     false },\n",
     "               {MENU_ENUM_LABEL_OVERLAY_EDITOR,                            PARSE_ACTION,     false },\n"
-    "               {MENU_ENUM_LABEL_OVERLAY_COPY_RENAME,                       PARSE_ACTION,     false },\n"
-    "               {MENU_ENUM_LABEL_OVERLAY_COPY_DELETE,                       PARSE_ACTION,     false },\n",
+    "               {MENU_ENUM_LABEL_OVERLAY_COPY_MANAGE,                       PARSE_ACTION,     false },\n",
 )
 trocar(
     "menu/menu_displaylist.c",
     "                  case MENU_ENUM_LABEL_OVERLAY_EDITOR:\n",
-    "                  case MENU_ENUM_LABEL_OVERLAY_COPY_RENAME:\n"
-    "                  case MENU_ENUM_LABEL_OVERLAY_COPY_DELETE:\n"
+    "                  case MENU_ENUM_LABEL_OVERLAY_COPY_MANAGE:\n"
     "                  case MENU_ENUM_LABEL_OVERLAY_EDITOR:\n",
 )
 
@@ -74,27 +68,13 @@ static int action_ok_overlay_preset(const char *path,
    return action_ok_overlay_preset_orig(path, label, type, idx, entry_idx);
 }
 
-static int action_ok_mod_copia_menu(unsigned modo, const char *path,
+static int action_ok_overlay_copy_manage(const char *path,
       const char *label, unsigned type, size_t idx, size_t entry_idx)
 {
-   mod_copias_modo     = modo;
+   mod_copias_modo     = 1;
    mod_copia_apagar[0] = '\0';
-   input_overlay_mod_toast(modo == 1
-         ? "Escolha a copia (-mod) que quer renomear."
-         : "Escolha a copia (-mod) que quer apagar. Toque duas vezes.");
+   input_overlay_mod_toast("Toque numa copia (-mod) para RENOMEAR. Segure para EXCLUIR.");
    return action_ok_overlay_preset_orig(path, label, type, idx, entry_idx);
-}
-
-static int action_ok_overlay_copy_rename(const char *path,
-      const char *label, unsigned type, size_t idx, size_t entry_idx)
-{
-   return action_ok_mod_copia_menu(1, path, label, type, idx, entry_idx);
-}
-
-static int action_ok_overlay_copy_delete(const char *path,
-      const char *label, unsigned type, size_t idx, size_t entry_idx)
-{
-   return action_ok_mod_copia_menu(2, path, label, type, idx, entry_idx);
 }
 
 static void mod_copia_caminho(const char *path, char *dst, size_t len)
@@ -150,28 +130,41 @@ static int action_ok_mod_copia_renomear(const char *path,
    return 0;
 }
 
-static int action_ok_mod_copia_apagar(const char *path,
+static int action_ok_dialog_init(struct menu_state *menu_st);
+
+/* usado pelo menu_cbs_start.c: o seletor esta no modo "gerenciar copias"? */
+bool menu_mod_copias_manage_mode(void)
+{
+   return mod_copias_modo == 1;
+}
+
+/* tocar e segurar numa copia: pergunta se quer excluir (dialogo branco Cancel/OK) */
+int action_start_mod_copia_excluir(const char *path,
       const char *label, unsigned type, size_t idx, size_t entry_idx)
 {
+   static char msg[PATH_MAX_LENGTH + 64];
    char alvo[PATH_MAX_LENGTH];
+   struct menu_state *menu_st = menu_state_get_ptr();
    mod_copia_caminho(path, alvo, sizeof(alvo));
    if (!input_overlay_mod_is_copy(alvo))
    {
-      input_overlay_mod_toast("So da para apagar copias criadas pelo app.");
+      input_overlay_mod_toast("So da para excluir copias criadas pelo app.");
       return 0;
    }
-   if (strcmp(alvo, mod_copia_apagar))
-   {
-      char msg[PATH_MAX_LENGTH + 64];
-      strlcpy(mod_copia_apagar, alvo, sizeof(mod_copia_apagar));
-      snprintf(msg, sizeof(msg), "Toque de novo para APAGAR: %s", path_basename(alvo));
-      input_overlay_mod_toast(msg);
-      return 0;
-   }
-   mod_copia_apagar[0] = '\0';
-   if (input_overlay_mod_delete(alvo))
+   strlcpy(mod_copia_apagar, alvo, sizeof(mod_copia_apagar));
+   snprintf(msg, sizeof(msg), "Excluir %s ?", path_basename(alvo));
+   menu_dialog_confirm_set(menu_st, MSG_PRESS_AGAIN_TO_QUIT, CMD_EVENT_MOD_DELETE_COPY);
+   menu_st->dialog_st.confirm_text = msg;
+   return action_ok_dialog_init(menu_st);
+}
+
+/* chamado pelo command_event quando o usuario confirma (OK) */
+bool menu_mod_delete_confirmed(void)
+{
+   if (mod_copia_apagar[0] && input_overlay_mod_delete(mod_copia_apagar))
       menu_state_get_ptr()->flags |= MENU_ST_FLAG_ENTRIES_NEED_REFRESH;
-   return 0;
+   mod_copia_apagar[0] = '\0';
+   return true;
 }
 #else
 #define action_ok_overlay_preset action_ok_overlay_preset_orig
@@ -183,8 +176,7 @@ trocar(
     "menu/cbs/menu_cbs_ok.c",
     "         {MENU_ENUM_LABEL_OVERLAY_EDITOR,                      action_ok_overlay_editor},\n",
     "         {MENU_ENUM_LABEL_OVERLAY_EDITOR,                      action_ok_overlay_editor},\n"
-    "         {MENU_ENUM_LABEL_OVERLAY_COPY_RENAME,                 action_ok_overlay_copy_rename},\n"
-    "         {MENU_ENUM_LABEL_OVERLAY_COPY_DELETE,                 action_ok_overlay_copy_delete},\n",
+    "         {MENU_ENUM_LABEL_OVERLAY_COPY_MANAGE,                 action_ok_overlay_copy_manage},\n",
 )
 # arquivo escolhido no seletor de overlay
 trocar(
@@ -197,13 +189,39 @@ trocar(
     "               BIND_ACTION_OK(cbs, action_ok_mod_copia_renomear);\n"
     "               break;\n"
     "            }\n"
-    "            if (mod_copias_modo == 2)\n"
-    "            {\n"
-    "               BIND_ACTION_OK(cbs, action_ok_mod_copia_apagar);\n"
-    "               break;\n"
-    "            }\n"
     "#endif\n"
     "            BIND_ACTION_OK(cbs, action_ok_set_path_overlay);\n"
     "            break;\n",
+)
+
+trocar("command.h", "   CMD_EVENT_OVERLAY_NEXT,\n", "   CMD_EVENT_OVERLAY_NEXT,\n   CMD_EVENT_MOD_DELETE_COPY,\n")
+trocar(
+    "retroarch.c",
+    "      case CMD_EVENT_OSK_TOGGLE:\n#ifdef HAVE_OVERLAY\n",
+    "      case CMD_EVENT_MOD_DELETE_COPY:\n"
+    "#if defined(HAVE_OVERLAY) && defined(HAVE_MENU)\n"
+    "         {\n"
+    "            extern bool menu_mod_delete_confirmed(void);\n"
+    "            menu_mod_delete_confirmed();\n"
+    "         }\n"
+    "#endif\n"
+    "         break;\n"
+    "      case CMD_EVENT_OSK_TOGGLE:\n#ifdef HAVE_OVERLAY\n",
+)
+trocar(
+    "menu/cbs/menu_cbs_start.c",
+    "         case FILE_TYPE_CORE:\n            BIND_ACTION_START(cbs, action_start_core_load);\n            break;\n",
+    "#ifdef HAVE_OVERLAY\n"
+    "         case FILE_TYPE_OVERLAY:\n"
+    "            {\n"
+    "               extern bool menu_mod_copias_manage_mode(void);\n"
+    "               extern int action_start_mod_copia_excluir(const char *path,\n"
+    "                     const char *label, unsigned type, size_t idx, size_t entry_idx);\n"
+    "               if (menu_mod_copias_manage_mode())\n"
+    "                  BIND_ACTION_START(cbs, action_start_mod_copia_excluir);\n"
+    "            }\n"
+    "            break;\n"
+    "#endif\n"
+    "         case FILE_TYPE_CORE:\n            BIND_ACTION_START(cbs, action_start_core_load);\n            break;\n",
 )
 print("patch_copias aplicado")
