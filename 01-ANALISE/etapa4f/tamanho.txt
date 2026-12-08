@@ -1,0 +1,1 @@
+-rw-r--r-- 1 runner runner 14762514 Dec  8 22:12 ra/pkg/android/phoenix/build/outputs/apk/aarch64/release/phoenix-aarch64-release.apk
