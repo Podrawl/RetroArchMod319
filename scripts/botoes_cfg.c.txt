@@ -21,6 +21,7 @@ static int  mod_reg_n       = 0;
 static int  mod_reg_sel     = 0;
 static bool mod_reg_ok      = false;
 static bool mod_grid_open   = false;   /* grade de botoes aberta */
+static int  mod_win         = 1;       /* 0 = editando botoes, 1 = janela principal, 2 = janela de tamanho */
 static bool mod_grid_down   = false;
 static bool mod_grid_moved  = false;
 static int  mod_grid_b      = -1;

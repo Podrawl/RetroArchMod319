@@ -52,7 +52,7 @@ static int mod_ui_rects(int *r)
    gap = bh / 5;
    x0  = mod_win_w / 2 - bw - gap / 2;
    y0  = mod_win_h / 2 - (7 * bh + 6 * gap) / 2;
-   for (k = 0; k < 72; k++)
+   for (k = 0; k < 80; k++)
       r[k] = 0;
 #define MOD_R(i, row, col, span) do { \
    r[(i) * 4 + 0] = x0 + (col) * (bw + gap); \
@@ -86,33 +86,78 @@ static int mod_ui_rects(int *r)
       r[13 * 4 + 3] = rh;
       mod_grid_rh    = rh;
       mod_grid_pitch = rh + gap;
-      return 18;
+      return 20;
    }
-   MOD_R(7, 0, 0, 2);
-   MOD_R(5, 1, 0, 1);
-   MOD_R(6, 1, 1, 1);
-   MOD_R(10, 5, 0, 1);
-   MOD_R(11, 5, 1, 1);
-   MOD_R(0, 2, 0, 1);
-   MOD_R(1, 2, 1, 1);
-   MOD_R(2, 3, 0, 1);
-   MOD_R(3, 3, 1, 1);
-   MOD_R(8, 4, 0, 1);
-   MOD_R(9, 4, 1, 1);
-   MOD_R(12, 6, 0, 1);
-   MOD_R(4, 6, 1, 1);
+   {
+      int ww  = (mod_win_w >= mod_win_h) ? mod_win_w * 40 / 100 : mod_win_w * 84 / 100;
+      int pw  = (mod_win_w >= mod_win_h) ? mod_win_w * 46 / 100 : mod_win_w * 92 / 100;
+      int rh  = bh * 12 / 10;
+      int pad = gap;
+      int aw  = bh * 14 / 10;
+      int px0 = mod_win_w / 2 - pw / 2;
+      int py0 = gap * 2;
+      int wx, wy, wh, nrows, ri;
+      /* pilula do topo: < nome (N de M) > */
+      r[18 * 4 + 0] = px0;  r[18 * 4 + 1] = py0;  r[18 * 4 + 2] = pw;  r[18 * 4 + 3] = bh;
+      r[5 * 4 + 0] = px0;   r[5 * 4 + 1] = py0;   r[5 * 4 + 2] = aw;   r[5 * 4 + 3] = bh;
+      r[6 * 4 + 0] = px0 + pw - aw; r[6 * 4 + 1] = py0; r[6 * 4 + 2] = aw; r[6 * 4 + 3] = bh;
+      r[7 * 4 + 0] = px0 + aw; r[7 * 4 + 1] = py0; r[7 * 4 + 2] = pw - 2 * aw; r[7 * 4 + 3] = bh;
+      if (mod_win == 0)
+      {
+         r[16 * 4 + 0] = mod_win_w / 2 - bw / 2;
+         r[16 * 4 + 1] = py0 + bh + gap;
+         r[16 * 4 + 2] = bw;
+         r[16 * 4 + 3] = bh;
+         return 20;
+      }
+      nrows = (mod_win == 1) ? 6 : 5;
+      wh = nrows * rh + 2 * pad;
+      wx = mod_win_w / 2 - ww / 2;
+      wy = mod_win_h / 2 - wh / 2;
+      if (wy < py0 + bh + gap)
+         wy = py0 + bh + gap;
+      r[17 * 4 + 0] = wx;  r[17 * 4 + 1] = wy;  r[17 * 4 + 2] = ww;  r[17 * 4 + 3] = wh;
+#define MOD_ROW(i, row, half, nhalf) do { \
+   int iw_ = (ww - 2 * pad) / (nhalf); \
+   r[(i) * 4 + 0] = wx + pad + (half) * iw_; \
+   r[(i) * 4 + 1] = wy + pad + (row) * rh; \
+   r[(i) * 4 + 2] = iw_; \
+   r[(i) * 4 + 3] = rh; } while (0)
+      ri = 0;
+      if (mod_win == 1)
+      {
+         MOD_ROW(14, 0, 0, 1);
+         MOD_ROW(15, 1, 0, 1);
+         MOD_ROW(12, 2, 0, 1);
+         MOD_ROW(10, 3, 0, 1);
+         MOD_ROW(11, 4, 0, 1);
+         MOD_ROW(4,  5, 0, 1);
+      }
+      else
+      {
+         MOD_ROW(0, 0, 0, 2);
+         MOD_ROW(1, 0, 1, 2);
+         MOD_ROW(2, 1, 0, 2);
+         MOD_ROW(3, 1, 1, 2);
+         MOD_ROW(8, 2, 0, 1);
+         MOD_ROW(9, 3, 0, 1);
+         MOD_ROW(13, 4, 0, 1);
+      }
+#undef MOD_ROW
+      (void)ri;
+   }
 #undef MOD_R
-   return 18;
+   return 20;
 }
 
 /* Chamado pelo desenho dos widgets: devolve quantos botoes ha (0 = editor fechado). */
 int input_overlay_editor_ui(int *r, const char **lab, int max)
 {
-   static const char *nomes[18] =
+   static const char *nomes[20] =
       { "Altura -", "Altura +", "Largura -", "Largura +", "Fechar",
-        "Pag <", "Pag >", NULL, "Centralizar", "Original",
-        "Salvar novo", "Sobrescrever", "Botoes", NULL,
-        NULL, NULL, NULL, NULL };
+        "<", ">", NULL, "Centralizar", "Proporcao original",
+        "Salvar novo", "Subscrever", "Botoes", "Voltar",
+        "Editar botoes da tela", "Redimensionar tela", "Menu", NULL, NULL, NULL };
    int k, n;
    mod_grid_step();
    if (!mod_editor_active)
@@ -123,7 +168,7 @@ int input_overlay_editor_ui(int *r, const char **lab, int max)
    mod_temp_tick();
    if (mod_reload_wait > 0 || mod_apply_left > 0)
       mod_reload_check(input_driver_st.overlay_ptr);
-   if (!mod_editor_active || mod_editor_wait_close || mod_ui_timer <= 0 || max < 18)
+   if (!mod_editor_active || mod_editor_wait_close || max < 20)
       return 0;
    n = mod_ui_rects(r);
    for (k = 0; k < n; k++)
@@ -133,7 +178,7 @@ int input_overlay_editor_ui(int *r, const char **lab, int max)
       if (mod_grid_open)
       {
          static char hdr[96];
-         for (k = 0; k < 18; k++)
+         for (k = 0; k < 20; k++)
             lab[k] = NULL;
          mod_cfg_system_name(ol, hdr, sizeof(hdr));
          lab[1]  = hdr;
@@ -162,14 +207,45 @@ int input_overlay_editor_ui(int *r, const char **lab, int max)
    return n;
 }
 
+/* estilo de cada retangulo: 1 janela arredondada, 2 texto a esquerda, 4 seta >, 16 linha embaixo, 32 pilula */
+int input_overlay_editor_ui_flags(int i)
+{
+   int f = 0;
+   if (mod_grid_open)
+      return (i == 0) ? 1 : 0;
+   if (i == 17)
+      return 1;
+   if (i == 18 || i == 16)
+      return 1 | 32;
+   if (mod_win == 1)
+   {
+      if (i == 14 || i == 15 || i == 12 || i == 10 || i == 11 || i == 4)
+         f |= 2;
+      if (i == 15 || i == 12)
+         f |= 4;
+      if (i == 14 || i == 15 || i == 12 || i == 10 || i == 11)
+         f |= 16;
+   }
+   else if (mod_win == 2)
+   {
+      if (i == 0 || i == 1 || i == 2 || i == 3 || i == 8 || i == 9)
+         f |= 16;
+   }
+   return f;
+}
+
 static int mod_ui_hit(float px, float py)
 {
-   int r[72];
+   int r[80];
    int k, n;
-   if (mod_ui_timer <= 0)
+   if (!mod_editor_active)
       return -1;
    n = mod_ui_rects(r);
    for (k = n - 1; k >= 0; k--)
+      if (k != 17 && k != 18 &&    r[k * 4 + 2] > 0 && px >= (float)r[k * 4 + 0] && px < (float)(r[k * 4 + 0] + r[k * 4 + 2])
+          && py >= (float)r[k * 4 + 1] && py < (float)(r[k * 4 + 1] + r[k * 4 + 3]))
+         return k;
+   for (k = 17; k <= 18; k++)
       if (   r[k * 4 + 2] > 0 && px >= (float)r[k * 4 + 0] && px < (float)(r[k * 4 + 0] + r[k * 4 + 2])
           && py >= (float)r[k * 4 + 1] && py < (float)(r[k * 4 + 1] + r[k * 4 + 3]))
          return k;
@@ -236,12 +312,25 @@ static void mod_ui_press(int b)
       {
          mod_reg_sel   = mod_grid_item;
          mod_grid_open = false;
+         mod_win       = 0;
          mod_struct_op(1);
       }
       else if (b == 13)
          mod_grid_open = false;
       return;
    }
+   if (b == 13 || b == 16)
+   {
+      mod_win = 1;
+      return;
+   }
+   if (b == 14 || b == 15)
+   {
+      mod_win = (b == 14) ? 0 : 2;
+      return;
+   }
+   if (b == 17 || b == 18)
+      return;
    if (b == 12)
    {
       mod_reg_build(input_driver_st.overlay_ptr);
@@ -418,13 +507,13 @@ trocar(
 trocar(
     INPUT,
     "   {\n      struct video_viewport vp2;\n",
-    "   if (count > 0 || mod_grid_open)\n      mod_ui_timer = 300;\n   else if (mod_ui_timer > 0)\n      mod_ui_timer--;\n   {\n      struct video_viewport vp2;\n",
+    "   {\n      struct video_viewport vp2;\n",
 )
 
 trocar(
     INPUT,
     "         mod_editor_seed_screen();\n",
-    "         mod_editor_seed_screen();\n         mod_ui_timer = 300;\n         mod_snap_take(input_driver_st.overlay_ptr);\n",
+    "         mod_editor_seed_screen();\n         mod_ui_timer = 300;\n         mod_win = 1;\n         mod_snap_take(input_driver_st.overlay_ptr);\n",
 )
 
 # 1) funcoes dos botoes, antes de mod_editor_frame (depois do bloco da tela)
@@ -500,9 +589,10 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
    {
       extern int input_overlay_editor_ui(int *r, const char **lab, int max);
       extern bool input_overlay_editor_grid_open(void);
-      int         ur[18 * 4];
-      const char *ulab[18];
-      int         un = input_overlay_editor_ui(ur, ulab, 18);
+      extern int  input_overlay_editor_ui_flags(int i);
+      int         ur[20 * 4];
+      const char *ulab[20];
+      int         un = input_overlay_editor_ui(ur, ulab, 20);
       if (un > 0)
       {
          int      ui;
@@ -524,7 +614,17 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
             0.32f, 0.33f, 0.36f, 1.0f, 0.32f, 0.33f, 0.36f, 1.0f,
             0.32f, 0.33f, 0.36f, 1.0f, 0.32f, 0.33f, 0.36f, 1.0f,
          };
+         float    fill_win[16], fill_line[16], fill_sep[16];
          bool     gmode = input_overlay_editor_grid_open();
+         {
+            int ci;
+            for (ci = 0; ci < 4; ci++)
+            {
+               fill_win[ci * 4 + 0]  = 0.06f; fill_win[ci * 4 + 1]  = 0.07f; fill_win[ci * 4 + 2]  = 0.11f; fill_win[ci * 4 + 3]  = 0.82f;
+               fill_line[ci * 4 + 0] = 1.0f;  fill_line[ci * 4 + 1] = 1.0f;  fill_line[ci * 4 + 2] = 1.0f;  fill_line[ci * 4 + 3] = 0.30f;
+               fill_sep[ci * 4 + 0]  = 1.0f;  fill_sep[ci * 4 + 1]  = 1.0f;  fill_sep[ci * 4 + 2]  = 1.0f;  fill_sep[ci * 4 + 3]  = 0.25f;
+            }
+         }
          if (out_w > 0 && out_h > 0)
          {
             gfx_display_blend_begin(dispctx, userdata);
@@ -534,13 +634,72 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                int by = ur[ui * 4 + 1] * lay_h / out_h;
                int bw = ur[ui * 4 + 2] * lay_w / out_w;
                int bh = ur[ui * 4 + 3] * lay_h / out_h;
-               if (bw <= 0 || (gmode && ui != 0))
+               int fl = input_overlay_editor_ui_flags(ui);
+               if (bw <= 0)
                   continue;
-               gfx_display_draw_quad(
-                     p_disp, userdata, video_info->dims,
-                     bx, by, VIDEO_SCALE_PACK(bw, bh),
-                     video_info->dims,
-                     (gmode && ui == 0) ? fill_bg : (gmode ? fill_row : fill), NULL);
+               if (fl & 1)
+               {
+                  /* janela arredondada: fundo transparente + contorno fino */
+                  int rad = (fl & 32) ? bh / 2 : ((lay_w < lay_h ? lay_w : lay_h) * 3 / 100);
+                  int yy, lim = (bw < bh ? bw : bh) / 2;
+                  if (rad > lim)
+                     rad = lim;
+                  if (rad < 2)
+                     rad = 2;
+                  for (yy = 0; yy < rad; yy += 2)
+                  {
+                     int sh = (yy + 2 <= rad) ? 2 : rad - yy;
+                     int k2;
+                     for (k2 = 0; k2 < 2; k2++)
+                     {
+                        float dc = (float)rad - ((float)yy + (float)sh * 0.5f);
+                        float dn = (float)rad - (float)(yy + sh);
+                        int   in0 = rad - (int)sqrtf((float)rad * (float)rad - dc * dc);
+                        int   in1 = rad - (int)sqrtf((float)rad * (float)rad - dn * dn);
+                        int   sy  = (k2 == 0) ? (by + yy) : (by + bh - yy - sh);
+                        int   seg = in0 - in1 + 2;
+                        gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                              bx + in0, sy, VIDEO_SCALE_PACK(bw - 2 * in0, sh),
+                              video_info->dims, fill_win, NULL);
+                        if (yy == 0)
+                           seg = bw - 2 * in0;
+                        if (seg > bw - 2 * in0)
+                           seg = bw - 2 * in0;
+                        if (yy == 0)
+                        {
+                           gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                                 bx + in0, sy, VIDEO_SCALE_PACK(seg, 2),
+                                 video_info->dims, fill_line, NULL);
+                        }
+                        else
+                        {
+                           gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                                 bx + in0, sy, VIDEO_SCALE_PACK(seg, sh),
+                                 video_info->dims, fill_line, NULL);
+                           gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                                 bx + bw - in0 - seg, sy, VIDEO_SCALE_PACK(seg, sh),
+                                 video_info->dims, fill_line, NULL);
+                        }
+                     }
+                  }
+                  if (bh - 2 * rad > 0)
+                  {
+                     gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                           bx, by + rad, VIDEO_SCALE_PACK(bw, bh - 2 * rad),
+                           video_info->dims, fill_win, NULL);
+                     gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                           bx, by + rad, VIDEO_SCALE_PACK(2, bh - 2 * rad),
+                           video_info->dims, fill_line, NULL);
+                     gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                           bx + bw - 2, by + rad, VIDEO_SCALE_PACK(2, bh - 2 * rad),
+                           video_info->dims, fill_line, NULL);
+                  }
+               }
+               if ((fl & 16) && !gmode)
+                  gfx_display_draw_quad(p_disp, userdata, video_info->dims,
+                        bx + bw * 4 / 100, by + bh - 1,
+                        VIDEO_SCALE_PACK(bw * 92 / 100, (lay_h >= 1000) ? 2 : 1),
+                        video_info->dims, fill_sep, NULL);
             }
             gfx_display_blend_end(dispctx, userdata);
             /* lista rolavel dos botoes (com recorte) */
@@ -668,15 +827,29 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                int bh = ur[ui * 4 + 3] * lay_h / out_h;
                if (bw <= 0 || !ulab[ui])
                   continue;
-               gfx_display_draw_text(
-                     p_dispwidget->gfx_widget_fonts.regular.font,
-                     ulab[ui],
-                     (float)((gmode && ui >= 2 && ui < 8) ? (bx + bh * 110 / 100) : (bx + bw / 2)),
-                     (float)(by + bh * 65 / 100),
-                     video_info->dims,
-                     0xFFFFFFFF, (gmode && ui >= 2 && ui < 8) ? TEXT_ALIGN_LEFT : TEXT_ALIGN_CENTER,
-                     1.0f, false, 0.0f, false);
-               p_dispwidget->gfx_widget_fonts.regular.usage_count++;
+               {
+                  int fl = gmode ? 0 : input_overlay_editor_ui_flags(ui);
+                  int lx = (gmode && ui >= 2 && ui < 8) ? (bx + bh * 110 / 100)
+                         : ((fl & 2) ? (bx + bh * 40 / 100) : (bx + bw / 2));
+                  int left = (gmode && ui >= 2 && ui < 8) || (fl & 2);
+                  gfx_display_draw_text(
+                        p_dispwidget->gfx_widget_fonts.regular.font,
+                        ulab[ui], (float)lx, (float)(by + bh * 65 / 100),
+                        video_info->dims, 0xFFFFFFFF,
+                        left ? TEXT_ALIGN_LEFT : TEXT_ALIGN_CENTER,
+                        1.0f, false, 0.0f, false);
+                  p_dispwidget->gfx_widget_fonts.regular.usage_count++;
+                  if (fl & 4)
+                  {
+                     gfx_display_draw_text(
+                           p_dispwidget->gfx_widget_fonts.regular.font,
+                           ">", (float)(bx + bw - bh * 40 / 100),
+                           (float)(by + bh * 65 / 100),
+                           video_info->dims, 0xFFFFFFFF, TEXT_ALIGN_RIGHT,
+                           1.0f, false, 0.0f, false);
+                     p_dispwidget->gfx_widget_fonts.regular.usage_count++;
+                  }
+               }
             }
             gfx_widgets_flush_text(video_info->dims,
                   &p_dispwidget->gfx_widget_fonts.regular);
@@ -770,7 +943,8 @@ trocar(
 trocar(
     INPUT,
     "         if (mod_ui_held >= 0)\n            return;\n",
-    "         if (mod_ui_held >= 0 || mod_grid_open)\n            return;\n",
+    "         if (mod_ui_held >= 0 || mod_grid_open)\n            return;\n"
+    "         if (mod_win != 0)\n         {\n            mod_win = 0;\n            mod_tap_block = true;\n            return;\n         }\n",
 )
 
 for arq, conteudo in arquivos.items():
