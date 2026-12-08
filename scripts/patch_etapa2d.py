@@ -52,7 +52,7 @@ static int mod_ui_rects(int *r)
    gap = bh / 5;
    x0  = mod_win_w / 2 - bw - gap / 2;
    y0  = mod_win_h / 2 - (7 * bh + 6 * gap) / 2;
-   for (k = 0; k < 80; k++)
+   for (k = 0; k < 96; k++)
       r[k] = 0;
 #define MOD_R(i, row, col, span) do { \
    r[(i) * 4 + 0] = x0 + (col) * (bw + gap); \
@@ -86,7 +86,7 @@ static int mod_ui_rects(int *r)
       r[13 * 4 + 3] = rh;
       mod_grid_rh    = rh;
       mod_grid_pitch = rh + gap;
-      return 20;
+      return 24;
    }
    {
       int ww  = (mod_win_w >= mod_win_h) ? mod_win_w * 40 / 100 : mod_win_w * 84 / 100;
@@ -108,10 +108,10 @@ static int mod_ui_rects(int *r)
          r[16 * 4 + 1] = py0 + bh + gap;
          r[16 * 4 + 2] = bw;
          r[16 * 4 + 3] = bh;
-         return 20;
+         return 24;
       }
-      nrows = (mod_win == 1) ? 6 : 5;
-      wh = nrows * rh + 2 * pad;
+      nrows = 6;
+      wh = (mod_win == 1) ? (nrows * rh + 2 * pad) : (2 * pad + 3 * rh + gap + rh * 17 / 10);
       wx = mod_win_w / 2 - ww / 2;
       wy = mod_win_h / 2 - wh / 2;
       if (wy < py0 + bh + gap)
@@ -135,29 +135,43 @@ static int mod_ui_rects(int *r)
       }
       else
       {
-         MOD_ROW(0, 0, 0, 2);
-         MOD_ROW(1, 0, 1, 2);
-         MOD_ROW(2, 1, 0, 2);
-         MOD_ROW(3, 1, 1, 2);
-         MOD_ROW(8, 2, 0, 1);
-         MOD_ROW(9, 3, 0, 1);
-         MOD_ROW(13, 4, 0, 1);
+         int x0w = wx + pad, iw = ww - 2 * pad, sz = rh * 80 / 100, bw2 = (iw - gap) / 2;
+         int yb = wy + pad + 3 * rh + gap;
+         int ci;
+         MOD_ROW(19, 0, 0, 1);
+         MOD_ROW(20, 1, 0, 1);
+         MOD_ROW(22, 2, 0, 1);
+         r[13 * 4 + 0] = x0w + iw - rh;  r[13 * 4 + 1] = wy + pad;  r[13 * 4 + 2] = rh;  r[13 * 4 + 3] = rh;
+         for (ci = 0; ci < 2; ci++)
+         {
+            int ry = wy + pad + (1 + ci) * rh;
+            int mn = ci ? 0 : 2, pl = ci ? 1 : 3, vl = ci ? 23 : 21;
+            r[mn * 4 + 0] = x0w + iw * 45 / 100 - sz / 2;  r[mn * 4 + 1] = ry + (rh - sz) / 2;
+            r[mn * 4 + 2] = sz;  r[mn * 4 + 3] = sz;
+            r[pl * 4 + 0] = x0w + iw * 87 / 100 - sz / 2;  r[pl * 4 + 1] = ry + (rh - sz) / 2;
+            r[pl * 4 + 2] = sz;  r[pl * 4 + 3] = sz;
+            r[vl * 4 + 0] = x0w + iw * 55 / 100;  r[vl * 4 + 1] = ry;
+            r[vl * 4 + 2] = iw * 22 / 100;  r[vl * 4 + 3] = rh;
+         }
+         r[8 * 4 + 0] = x0w;  r[8 * 4 + 1] = yb;  r[8 * 4 + 2] = bw2;  r[8 * 4 + 3] = rh * 17 / 10;
+         r[9 * 4 + 0] = x0w + bw2 + gap;  r[9 * 4 + 1] = yb;  r[9 * 4 + 2] = bw2;  r[9 * 4 + 3] = rh * 17 / 10;
       }
 #undef MOD_ROW
       (void)ri;
    }
 #undef MOD_R
-   return 20;
+   return 24;
 }
 
 /* Chamado pelo desenho dos widgets: devolve quantos botoes ha (0 = editor fechado). */
 int input_overlay_editor_ui(int *r, const char **lab, int max)
 {
-   static const char *nomes[20] =
+   static const char *nomes[24] =
       { "Altura -", "Altura +", "Largura -", "Largura +", "Fechar",
         "<", ">", NULL, "Centralizar", "Proporcao original",
         "Salvar novo", "Subscrever", "Botoes", "Voltar",
-        "Editar botoes da tela", "Redimensionar tela", "Menu", NULL, NULL, NULL };
+        "Editar botoes da tela", "Redimensionar tela", "Menu", NULL, NULL, NULL,
+        NULL, NULL, NULL, NULL };
    int k, n;
    mod_grid_step();
    if (!mod_editor_active)
@@ -168,7 +182,7 @@ int input_overlay_editor_ui(int *r, const char **lab, int max)
    mod_temp_tick();
    if (mod_reload_wait > 0 || mod_apply_left > 0)
       mod_reload_check(input_driver_st.overlay_ptr);
-   if (!mod_editor_active || mod_editor_wait_close || max < 20)
+   if (!mod_editor_active || mod_editor_wait_close || max < 24)
       return 0;
    n = mod_ui_rects(r);
    for (k = 0; k < n; k++)
@@ -178,7 +192,7 @@ int input_overlay_editor_ui(int *r, const char **lab, int max)
       if (mod_grid_open)
       {
          static char hdr[96];
-         for (k = 0; k < 20; k++)
+         for (k = 0; k < 24; k++)
             lab[k] = NULL;
          mod_cfg_system_name(ol, hdr, sizeof(hdr));
          lab[1]  = hdr;
@@ -203,6 +217,22 @@ int input_overlay_editor_ui(int *r, const char **lab, int max)
       else
          snprintf(mod_ui_title, sizeof(mod_ui_title), "?");
       lab[7] = mod_ui_title;
+      if (mod_win == 2)
+      {
+         static char vh[16], vw[16];
+         int vx, vy, vw0, vh0;
+         mod_vp_get(&vx, &vy, &vw0, &vh0);
+         if (vw0 <= 0) vw0 = mod_win_w;
+         if (vh0 <= 0) vh0 = mod_win_h;
+         snprintf(vw, sizeof(vw), "%d%%", vw0 * 100 / mod_win_w);
+         snprintf(vh, sizeof(vh), "%d%%", vh0 * 100 / mod_win_h);
+         lab[0] = lab[1] = lab[2] = lab[3] = lab[13] = NULL;
+         lab[19] = "Redimensionar Tela";
+         lab[20] = "Largura:";
+         lab[22] = "Altura:";
+         lab[21] = vw;
+         lab[23] = vh;
+      }
    }
    return n;
 }
@@ -228,24 +258,64 @@ int input_overlay_editor_ui_flags(int i)
    }
    else if (mod_win == 2)
    {
-      if (i == 0 || i == 1 || i == 2 || i == 3 || i == 8 || i == 9)
-         f |= 16;
+      if (i == 19)
+         f |= 2 | 16;
+      if (i == 20)
+         f |= 2;
+      if (i == 22)
+         f |= 2 | 16;
+      if (i >= 0 && i <= 3)
+         f |= 128;
+      if (i == 8 || i == 9)
+         f |= 1 | 64;
    }
    return f;
 }
 
+/* icone de cada retangulo: 1 joystick, 2 tela, 3 grade, 4 novo, 5 disquete, 6 X, 7 menos, 8 mais, 9 centralizar */
+int input_overlay_editor_ui_icon(int i)
+{
+   if (mod_grid_open)
+      return 0;
+   if (mod_win == 1)
+   {
+      switch (i)
+      {
+         case 14: return 1;
+         case 15: return 2;
+         case 12: return 3;
+         case 10: return 4;
+         case 11: return 5;
+         case 4:  return 6;
+      }
+   }
+   else if (mod_win == 2)
+   {
+      switch (i)
+      {
+         case 19: return 2;
+         case 13: return 6;
+         case 0: case 2: return 7;
+         case 1: case 3: return 8;
+         case 8: return 9;
+         case 9: return 2;
+      }
+   }
+   return 0;
+}
+
 static int mod_ui_hit(float px, float py)
 {
-   int r[80];
+   int r[96];
    int k, n;
    if (!mod_editor_active)
       return -1;
    n = mod_ui_rects(r);
    for (k = n - 1; k >= 0; k--)
-      if (k != 17 && k != 18 &&    r[k * 4 + 2] > 0 && px >= (float)r[k * 4 + 0] && px < (float)(r[k * 4 + 0] + r[k * 4 + 2])
+      if (k < 17 &&    r[k * 4 + 2] > 0 && px >= (float)r[k * 4 + 0] && px < (float)(r[k * 4 + 0] + r[k * 4 + 2])
           && py >= (float)r[k * 4 + 1] && py < (float)(r[k * 4 + 1] + r[k * 4 + 3]))
          return k;
-   for (k = 17; k <= 18; k++)
+   for (k = 17; k < n; k++)
       if (   r[k * 4 + 2] > 0 && px >= (float)r[k * 4 + 0] && px < (float)(r[k * 4 + 0] + r[k * 4 + 2])
           && py >= (float)r[k * 4 + 1] && py < (float)(r[k * 4 + 1] + r[k * 4 + 3]))
          return k;
@@ -329,7 +399,7 @@ static void mod_ui_press(int b)
       mod_win = (b == 14) ? 0 : 2;
       return;
    }
-   if (b == 17 || b == 18)
+   if (b >= 17)
       return;
    if (b == 12)
    {
@@ -590,9 +660,10 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
       extern int input_overlay_editor_ui(int *r, const char **lab, int max);
       extern bool input_overlay_editor_grid_open(void);
       extern int  input_overlay_editor_ui_flags(int i);
-      int         ur[20 * 4];
-      const char *ulab[20];
-      int         un = input_overlay_editor_ui(ur, ulab, 20);
+      extern int  input_overlay_editor_ui_icon(int i);
+      int         ur[24 * 4];
+      const char *ulab[24];
+      int         un = input_overlay_editor_ui(ur, ulab, 24);
       if (un > 0)
       {
          int      ui;
@@ -614,15 +685,19 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
             0.32f, 0.33f, 0.36f, 1.0f, 0.32f, 0.33f, 0.36f, 1.0f,
             0.32f, 0.33f, 0.36f, 1.0f, 0.32f, 0.33f, 0.36f, 1.0f,
          };
-         float    fill_win[16], fill_line[16], fill_sep[16];
+         float    fill_win[16], fill_line[16], fill_sep[16], fill_box[16], fill_btn[16], fill_pur[16], fill_wht[16];
          bool     gmode = input_overlay_editor_grid_open();
          {
             int ci;
             for (ci = 0; ci < 4; ci++)
             {
                fill_win[ci * 4 + 0]  = 0.06f; fill_win[ci * 4 + 1]  = 0.07f; fill_win[ci * 4 + 2]  = 0.11f; fill_win[ci * 4 + 3]  = 0.82f;
-               fill_line[ci * 4 + 0] = 1.0f;  fill_line[ci * 4 + 1] = 1.0f;  fill_line[ci * 4 + 2] = 1.0f;  fill_line[ci * 4 + 3] = 0.30f;
-               fill_sep[ci * 4 + 0]  = 1.0f;  fill_sep[ci * 4 + 1]  = 1.0f;  fill_sep[ci * 4 + 2]  = 1.0f;  fill_sep[ci * 4 + 3]  = 0.25f;
+               fill_line[ci * 4 + 0] = 1.0f;  fill_line[ci * 4 + 1] = 1.0f;  fill_line[ci * 4 + 2] = 1.0f;  fill_line[ci * 4 + 3] = 0.40f;
+               fill_box[ci * 4 + 0] = 0.15f; fill_box[ci * 4 + 1] = 0.15f; fill_box[ci * 4 + 2] = 0.21f; fill_box[ci * 4 + 3] = 0.95f;
+               fill_btn[ci * 4 + 0] = 0.22f; fill_btn[ci * 4 + 1] = 0.22f; fill_btn[ci * 4 + 2] = 0.31f; fill_btn[ci * 4 + 3] = 0.95f;
+               fill_pur[ci * 4 + 0] = 0.62f; fill_pur[ci * 4 + 1] = 0.48f; fill_pur[ci * 4 + 2] = 1.0f;  fill_pur[ci * 4 + 3] = 1.0f;
+               fill_wht[ci * 4 + 0] = 1.0f;  fill_wht[ci * 4 + 1] = 1.0f;  fill_wht[ci * 4 + 2] = 1.0f;  fill_wht[ci * 4 + 3] = 1.0f;
+               fill_sep[ci * 4 + 0]  = 1.0f;  fill_sep[ci * 4 + 1]  = 1.0f;  fill_sep[ci * 4 + 2]  = 1.0f;  fill_sep[ci * 4 + 3]  = 0.55f;
             }
          }
          if (out_w > 0 && out_h > 0)
@@ -640,8 +715,9 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                if (fl & 1)
                {
                   /* janela arredondada: fundo transparente + contorno fino */
-                  int rad = (fl & 32) ? bh / 2 : ((lay_w < lay_h ? lay_w : lay_h) * 3 / 100);
+                  int rad = (fl & 32) ? bh / 2 : (fl & 64) ? (bh * 15 / 100) : ((lay_w < lay_h ? lay_w : lay_h) * 3 / 100);
                   int yy, lim = (bw < bh ? bw : bh) / 2;
+                  float *cfill = (fl & 64) ? fill_box : fill_win;
                   if (rad > lim)
                      rad = lim;
                   if (rad < 2)
@@ -660,7 +736,7 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                         int   seg = in0 - in1 + 2;
                         gfx_display_draw_quad(p_disp, userdata, video_info->dims,
                               bx + in0, sy, VIDEO_SCALE_PACK(bw - 2 * in0, sh),
-                              video_info->dims, fill_win, NULL);
+                              video_info->dims, cfill, NULL);
                         if (yy == 0)
                            seg = bw - 2 * in0;
                         if (seg > bw - 2 * in0)
@@ -686,7 +762,7 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                   {
                      gfx_display_draw_quad(p_disp, userdata, video_info->dims,
                            bx, by + rad, VIDEO_SCALE_PACK(bw, bh - 2 * rad),
-                           video_info->dims, fill_win, NULL);
+                           video_info->dims, cfill, NULL);
                      gfx_display_draw_quad(p_disp, userdata, video_info->dims,
                            bx, by + rad, VIDEO_SCALE_PACK(2, bh - 2 * rad),
                            video_info->dims, fill_line, NULL);
@@ -700,6 +776,41 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                         bx + bw * 4 / 100, by + bh - 1,
                         VIDEO_SCALE_PACK(bw * 92 / 100, (lay_h >= 1000) ? 2 : 1),
                         video_info->dims, fill_sep, NULL);
+               if (fl & 128)
+                  mod_ui_disk(p_disp, userdata, video_info->dims,
+                        bx + bw / 2, by + bh / 2, bw / 2, fill_btn);
+               {
+                  int ik = gmode ? 0 : input_overlay_editor_ui_icon(ui);
+                  if (ik)
+                  {
+                     int is, ix, iy;
+                     if (fl & 128)
+                        is = bw * 50 / 100;
+                     else if (ui == 13)
+                        is = bh * 40 / 100;
+                     else if (fl & 64)
+                        is = bh * 38 / 100;
+                     else
+                        is = bh * 46 / 100;
+                     if ((fl & 128) || ui == 13)
+                     {
+                        ix = bx + (bw - is) / 2;
+                        iy = by + (bh - is) / 2;
+                     }
+                     else if (fl & 64)
+                     {
+                        ix = bx + (bw - is) / 2;
+                        iy = by + bh * 12 / 100;
+                     }
+                     else
+                     {
+                        ix = bx + bh * 30 / 100;
+                        iy = by + (bh - is) / 2;
+                     }
+                     mod_ui_icon(p_disp, userdata, video_info->dims, ik, ix, iy, is,
+                           (ik >= 6 && ik <= 8) ? fill_wht : fill_pur);
+                  }
+               }
             }
             gfx_display_blend_end(dispctx, userdata);
             /* lista rolavel dos botoes (com recorte) */
@@ -829,12 +940,13 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                   continue;
                {
                   int fl = gmode ? 0 : input_overlay_editor_ui_flags(ui);
+                  int hasic = gmode ? 0 : input_overlay_editor_ui_icon(ui);
                   int lx = (gmode && ui >= 2 && ui < 8) ? (bx + bh * 110 / 100)
-                         : ((fl & 2) ? (bx + bh * 40 / 100) : (bx + bw / 2));
+                         : ((fl & 2) ? (bx + bh * (hasic ? 110 : 40) / 100) : (bx + bw / 2));
                   int left = (gmode && ui >= 2 && ui < 8) || (fl & 2);
                   gfx_display_draw_text(
                         p_dispwidget->gfx_widget_fonts.regular.font,
-                        ulab[ui], (float)lx, (float)(by + bh * 65 / 100),
+                        ulab[ui], (float)lx, (float)(by + bh * ((fl & 64) ? 88 : 65) / 100),
                         video_info->dims, 0xFFFFFFFF,
                         left ? TEXT_ALIGN_LEFT : TEXT_ALIGN_CENTER,
                         1.0f, false, 0.0f, false);
@@ -858,6 +970,106 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
    }
 
 '''
+AJUDA = r'''/* MOD: desenho dos icones do editor de overlay (so com retangulos) */
+static void mod_ui_q(gfx_display_t *d, void *u, unsigned dims, int x, int y, int w, int h, float *c)
+{
+   if (w <= 0 || h <= 0)
+      return;
+   gfx_display_draw_quad(d, u, dims, x, y, VIDEO_SCALE_PACK(w, h), dims, c, NULL);
+}
+
+static void mod_ui_disk(gfx_display_t *d, void *u, unsigned dims, int cx, int cy, int rad, float *c)
+{
+   int yy;
+   for (yy = -rad; yy < rad; yy += 2)
+   {
+      float v = (float)rad * (float)rad - (float)(yy + 1) * (float)(yy + 1);
+      int   hw = (v > 0.0f) ? (int)sqrtf(v) : 0;
+      mod_ui_q(d, u, dims, cx - hw, cy + yy, 2 * hw, 2, c);
+   }
+}
+
+static void mod_ui_line(gfx_display_t *d, void *u, unsigned dims, int x0, int y0, int x1, int y1, int t, float *c)
+{
+   int dx = x1 - x0, dy = y1 - y0, n, i, st = (t / 2 > 1) ? t / 2 : 1;
+   n = ((dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy)) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
+   n = n / st;
+   if (n < 1)
+      n = 1;
+   for (i = 0; i <= n; i++)
+      mod_ui_q(d, u, dims, x0 + dx * i / n - t / 2, y0 + dy * i / n - t / 2, t, t, c);
+}
+
+static void mod_ui_box(gfx_display_t *d, void *u, unsigned dims, int x, int y, int w, int h, int t, float *c)
+{
+   mod_ui_q(d, u, dims, x, y, w, t, c);
+   mod_ui_q(d, u, dims, x, y + h - t, w, t, c);
+   mod_ui_q(d, u, dims, x, y, t, h, c);
+   mod_ui_q(d, u, dims, x + w - t, y, t, h, c);
+}
+
+static void mod_ui_icon(gfx_display_t *d, void *u, unsigned dims, int kind, int x, int y, int s, float *c)
+{
+   int t = s / 11;
+   if (t < 2)
+      t = 2;
+   switch (kind)
+   {
+      case 1: /* joystick */
+         mod_ui_q(d, u, dims, x + s * 15 / 100, y + s * 78 / 100, s * 70 / 100, s * 16 / 100, c);
+         mod_ui_q(d, u, dims, x + s / 2 - t, y + s * 30 / 100, 2 * t, s * 50 / 100, c);
+         mod_ui_disk(d, u, dims, x + s / 2, y + s * 24 / 100, s * 22 / 100, c);
+         break;
+      case 2: /* tela */
+         mod_ui_box(d, u, dims, x, y + s * 8 / 100, s, s * 64 / 100, t, c);
+         mod_ui_q(d, u, dims, x + s * 42 / 100, y + s * 72 / 100, s * 16 / 100, s * 12 / 100, c);
+         mod_ui_q(d, u, dims, x + s * 25 / 100, y + s * 84 / 100, s * 50 / 100, t, c);
+         break;
+      case 3: /* grade */
+         mod_ui_q(d, u, dims, x, y, s * 44 / 100, s * 44 / 100, c);
+         mod_ui_q(d, u, dims, x + s * 56 / 100, y, s * 44 / 100, s * 44 / 100, c);
+         mod_ui_q(d, u, dims, x, y + s * 56 / 100, s * 44 / 100, s * 44 / 100, c);
+         mod_ui_q(d, u, dims, x + s * 56 / 100, y + s * 56 / 100, s * 44 / 100, s * 44 / 100, c);
+         break;
+      case 4: /* novo (folha com mais) */
+         mod_ui_box(d, u, dims, x + s * 14 / 100, y, s * 72 / 100, s, t, c);
+         mod_ui_q(d, u, dims, x + s / 2 - t / 2, y + s * 28 / 100, t, s * 44 / 100, c);
+         mod_ui_q(d, u, dims, x + s * 28 / 100, y + s / 2 - t / 2, s * 44 / 100, t, c);
+         break;
+      case 5: /* disquete */
+         mod_ui_box(d, u, dims, x + s * 6 / 100, y + s * 6 / 100, s * 88 / 100, s * 88 / 100, t, c);
+         mod_ui_q(d, u, dims, x + s * 28 / 100, y + s * 6 / 100, s * 44 / 100, s * 26 / 100, c);
+         mod_ui_q(d, u, dims, x + s * 26 / 100, y + s * 56 / 100, s * 48 / 100, s * 38 / 100, c);
+         break;
+      case 6: /* X */
+         mod_ui_line(d, u, dims, x + t, y + t, x + s - t, y + s - t, t + 1, c);
+         mod_ui_line(d, u, dims, x + s - t, y + t, x + t, y + s - t, t + 1, c);
+         break;
+      case 7: /* menos */
+         mod_ui_q(d, u, dims, x + s * 10 / 100, y + s / 2 - t / 2, s * 80 / 100, t + 1, c);
+         break;
+      case 8: /* mais */
+         mod_ui_q(d, u, dims, x + s * 10 / 100, y + s / 2 - t / 2, s * 80 / 100, t + 1, c);
+         mod_ui_q(d, u, dims, x + s / 2 - t / 2, y + s * 10 / 100, t + 1, s * 80 / 100, c);
+         break;
+      case 9: /* centralizar (cantos) */
+      {
+         int a = s * 32 / 100;
+         mod_ui_q(d, u, dims, x, y, a, t, c);                 mod_ui_q(d, u, dims, x, y, t, a, c);
+         mod_ui_q(d, u, dims, x + s - a, y, a, t, c);         mod_ui_q(d, u, dims, x + s - t, y, t, a, c);
+         mod_ui_q(d, u, dims, x, y + s - t, a, t, c);         mod_ui_q(d, u, dims, x, y + s - a, t, a, c);
+         mod_ui_q(d, u, dims, x + s - a, y + s - t, a, t, c); mod_ui_q(d, u, dims, x + s - t, y + s - a, t, a, c);
+         break;
+      }
+   }
+}
+
+'''
+trocar(
+    WID,
+    "static void gfx_widgets_frame_state(void *data)\n{",
+    AJUDA + "static void gfx_widgets_frame_state(void *data)\n{",
+)
 trocar(
     WID,
     "#ifdef HAVE_TRANSLATE\n   /* AI Service overlay */\n",
