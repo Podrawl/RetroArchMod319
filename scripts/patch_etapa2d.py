@@ -666,7 +666,7 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
       int         un = input_overlay_editor_ui(ur, ulab, 24);
       if (un > 0)
       {
-         int      ui;
+         int      ui, ui2;
          int      out_w = (int)VIDEO_SCALE_W(output_dims);
          int      out_h = (int)VIDEO_SCALE_H(output_dims);
          int      lay_w = (int)VIDEO_SCALE_W(video_info->dims);
@@ -697,22 +697,26 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                fill_btn[ci * 4 + 0] = 0.22f; fill_btn[ci * 4 + 1] = 0.22f; fill_btn[ci * 4 + 2] = 0.31f; fill_btn[ci * 4 + 3] = 0.95f;
                fill_pur[ci * 4 + 0] = 0.62f; fill_pur[ci * 4 + 1] = 0.48f; fill_pur[ci * 4 + 2] = 1.0f;  fill_pur[ci * 4 + 3] = 1.0f;
                fill_wht[ci * 4 + 0] = 1.0f;  fill_wht[ci * 4 + 1] = 1.0f;  fill_wht[ci * 4 + 2] = 1.0f;  fill_wht[ci * 4 + 3] = 1.0f;
-               fill_sep[ci * 4 + 0]  = 1.0f;  fill_sep[ci * 4 + 1]  = 1.0f;  fill_sep[ci * 4 + 2]  = 1.0f;  fill_sep[ci * 4 + 3]  = 0.55f;
+               fill_sep[ci * 4 + 0]  = 1.0f;  fill_sep[ci * 4 + 1]  = 1.0f;  fill_sep[ci * 4 + 2]  = 1.0f;  fill_sep[ci * 4 + 3]  = 0.45f;
             }
          }
          if (out_w > 0 && out_h > 0)
          {
             gfx_display_blend_begin(dispctx, userdata);
-            for (ui = 0; ui < un; ui++)
+            /* passo 0: fundos das janelas; passo 1: linhas, caixas e icones por cima */
+            for (ui2 = 0; ui2 < un * 2; ui2++)
             {
-               int bx = ur[ui * 4 + 0] * lay_w / out_w;
-               int by = ur[ui * 4 + 1] * lay_h / out_h;
-               int bw = ur[ui * 4 + 2] * lay_w / out_w;
-               int bh = ur[ui * 4 + 3] * lay_h / out_h;
-               int fl = input_overlay_editor_ui_flags(ui);
+               int pass = ui2 / un;
+               int bx, by, bw, bh, fl;
+               ui = ui2 % un;
+               bx = ur[ui * 4 + 0] * lay_w / out_w;
+               by = ur[ui * 4 + 1] * lay_h / out_h;
+               bw = ur[ui * 4 + 2] * lay_w / out_w;
+               bh = ur[ui * 4 + 3] * lay_h / out_h;
+               fl = input_overlay_editor_ui_flags(ui);
                if (bw <= 0)
                   continue;
-               if (fl & 1)
+               if ((fl & 1) && ((pass == 0) == !(fl & 64)))
                {
                   /* janela arredondada: fundo transparente + contorno fino */
                   int rad = (fl & 32) ? bh / 2 : (fl & 64) ? (bh * 15 / 100) : ((lay_w < lay_h ? lay_w : lay_h) * 3 / 100);
@@ -771,16 +775,16 @@ DESENHO = r'''   /* MOD: botoes do editor de overlay (tamanho da tela do jogo) *
                            video_info->dims, fill_line, NULL);
                   }
                }
-               if ((fl & 16) && !gmode)
+               if (pass == 1 && (fl & 16) && !gmode)
                   gfx_display_draw_quad(p_disp, userdata, video_info->dims,
                         bx + bw * 4 / 100, by + bh - 1,
                         VIDEO_SCALE_PACK(bw * 92 / 100, (lay_h >= 1000) ? 2 : 1),
                         video_info->dims, fill_sep, NULL);
-               if (fl & 128)
+               if (pass == 1 && (fl & 128))
                   mod_ui_disk(p_disp, userdata, video_info->dims,
                         bx + bw / 2, by + bh / 2, bw / 2, fill_btn);
                {
-                  int ik = gmode ? 0 : input_overlay_editor_ui_icon(ui);
+                  int ik = (gmode || pass == 0) ? 0 : input_overlay_editor_ui_icon(ui);
                   if (ik)
                   {
                      int is, ix, iy;
